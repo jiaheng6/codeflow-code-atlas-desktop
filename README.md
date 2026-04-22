@@ -1,368 +1,260 @@
-<div align="center">
+# Code Atlas
 
-# ⚡ CodeFlow
+[English](./README.en.md)
 
-### Visualize Your Codebase Architecture in Seconds
+<p align="center">
+  <img src="docs/assets/code-atlas-icon.png" width="140" alt="Code Atlas Icon" />
+</p>
 
-**Zero setup. No installation. Just paste a GitHub URL.**
+Code Atlas 是一个参考 [CodeFlow](https://github.com/braedonsaunders/codeflow) 思路开发的 `Electron` 本地优先代码分析桌面端，聚焦 `SpringBoot + Vue` 项目的本地导入、静态分析、业务链路还原、多图可视化和项目管理。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
+当前仓库实现的是一个重新定义产品边界后的桌面工作台：
 
-[**Try it Now**](https://codeflow-five.vercel.app/) · [Report Bug](https://github.com/braedonsaunders/codeflow/issues) · [Request Feature](https://github.com/braedonsaunders/codeflow/issues)
+- 只面向本地项目导入和本地分析
+- 不依赖 GitHub PAT、GitHub App、PR 分析等远端流程
+- 使用本地 SQLite 保存项目库、模块识别结果和最新分析快照
+- 重点产出 `前端路由/页面 -> API -> Controller -> Service -> Repository/Mapper -> Entity` 业务链路
 
-<img src="./screenshot.png" alt="CodeFlow Screenshot" width="100%"/>
+| 项目 | 值 |
+| --- | --- |
+| 软件名称 | `Code Atlas` |
+| 建议仓库 ID | `codeflow-code-atlas-desktop` |
+| 上游参考项目 | [CodeFlow](https://github.com/braedonsaunders/codeflow) |
+| 桌面形态 | Windows 优先 Electron 桌面端 |
+| 数据持久化 | 本地 SQLite，默认 `code-atlas.sqlite` |
 
-</div>
+## 与 CodeFlow 的关系
 
----
+Code Atlas 的产品灵感、分析可视化方向和“快速理解代码结构”的核心目标都参考了 CodeFlow，但当前仓库实现的是一个更适合企业内网和本地源码场景的桌面版本：
 
-## Why CodeFlow?
+- 保留了“代码结构可视化”和“问题面板”的核心价值
+- 强化了 `SpringBoot + Vue` 的框架感知分析
+- 新增了项目库、最近打开、本地快照、导出能力
+- 明确转向 `本地导入 / 本地分析 / 本地持久化`
 
-Ever opened a new codebase and felt completely lost? **CodeFlow** turns any GitHub repository or local codebase into an interactive architecture map in seconds.
+如果你想看原始网页版产品形态和上游仓库，请访问：
 
-- **No installation required** — runs entirely in your browser
-- **No data collection** — your code never leaves your machine
-- **No accounts** — just paste a URL or select local files and go
-- **Works offline** — analyze local files without internet
+- 上游仓库地址: [https://github.com/braedonsaunders/codeflow](https://github.com/braedonsaunders/codeflow)
 
-```
-⚡ Paste URL / Select Files → See Architecture → Make Better Decisions
-```
+## 核心能力
 
----
+### 1. 本地项目导入
 
-## Features
+- 选择一个本地根目录导入
+- 自动识别同一根目录下的前后端模块
+- 删除项目记录时只删除本地数据库记录和缓存，不删除用户源码
 
-### 🗺️ **Interactive Dependency Graph**
-See how your files connect at a glance. Click any node to highlight its dependencies. Drag, zoom, and explore.
+### 2. SpringBoot + Vue 自动识别
 
-### 💥 **Blast Radius Analysis**
-*"If I change this file, what breaks?"* — CodeFlow answers this instantly. Select any file and see exactly how many files would be affected by changes.
+- SpringBoot 识别 `pom.xml`、`build.gradle(.kts)`、`src/main/java`、`@SpringBootApplication`、Controller/Service/Repository/Mapper/Entity 注解族
+- Vue 识别 `package.json`、`vite.config.*`、`vue.config.js`、`src/router`、`.vue` SFC、store、axios/fetch 请求
+- 单根目录下同时存在前后端时，会归为同一个项目下的多个模块，而不是拆成两个独立项目
 
-### 👥 **Code Ownership**
-Know who owns what. See the top contributors for any file based on git history. Perfect for code reviews and knowing who to ask.
+### 3. 深度业务链路分析
 
-### 🔐 **Security Scanner**
-Automatic detection of:
-- Hardcoded secrets & API keys
-- SQL injection vulnerabilities
-- Dangerous `eval()` usage
-- Debug statements in production code
+分析器重点产出如下链路：
 
-### 🧩 **Pattern Detection**
-Automatically identifies:
-- Singleton patterns
-- Factory patterns
-- Observer/Event patterns
-- React custom hooks
-- Anti-patterns (God Objects, high coupling)
+`route/page -> component/store/composable -> api -> controller -> service -> repository/mapper -> entity`
 
-### 📊 **Health Score**
-Get an instant A-F grade for your codebase based on:
-- Dead code percentage
-- Circular dependencies
-- Coupling metrics
-- Security issues
+能力包括：
 
-### 🔥 **Activity Heatmap**
-Color files by commit frequency to see which parts of your codebase are most actively developed.
+- Vue router 到页面/组件关系识别
+- 组合式函数、store、API client 调用识别
+- Spring `@RequestMapping` / `@GetMapping` / `@PostMapping` 路由归一化
+- `controller -> service -> repository/mapper -> entity` 调用链追踪
+- 前后端 URL 模板匹配，例如 `/users/:id` 与 `/users/{id}`
+- 对无法匹配的接口生成 `unresolved endpoint`
 
-### 📋 **PR Impact Analysis**
-Paste a PR URL to see exactly which files it affects and calculate the blast radius of proposed changes.
+### 4. 源文件依赖分析
 
-### 📝 **Markdown & Wiki-Link Graph**
-Point CodeFlow at an Obsidian vault or any markdown directory to see notes as a connected graph. Both `[[wiki-links]]` and `[text](./relative.md)` links become edges; each note is a `note`-layer node (distinct color) with a `dependencies[]` array in the JSON export.
+除了业务语义图，桌面端还保留源码结构分析能力：
 
-### 💻 **Local File Analysis**
-Analyze code directly from your computer without uploading to GitHub:
-- **Privacy First:** Your code never leaves your machine
-- **Offline Support:** Works without internet connection
-- **Drag & Drop:** Simply drag files or folders to analyze
-- **Folder Scanning:** Recursively analyze entire project structures
-- **Exclude Patterns:** Skip attachments, caches, generated assets, and other irrelevant paths before scanning
-- **Instant Results:** All processing happens in your browser
+- `module -> directory -> file` 层级关系
+- Vue 相对导入依赖
+- Spring 侧静态文件依赖
+- 模块包络、目录聚类、矩阵视图、依赖 bundle 视图
 
----
+### 5. 多图视图
 
-## Privacy First
+当前版本支持两个分析维度、九种图视图：
 
-**Your code stays on your machine.** CodeFlow:
+- `Business`
+  - `Graph`
+  - `Flow`
+  - `Tree`
+  - `Cluster`
+- `Source Files`
+  - `Graph`
+  - `Treemap`
+  - `Matrix`
+  - `Cluster`
+  - `Bundle`
 
-- ✅ Runs 100% in the browser
-- ✅ Makes API calls directly from your browser to GitHub
-- ✅ Never stores your code or tokens
-- ✅ Works with private repos (just add your token locally)
-- ✅ No analytics or tracking
+### 6. 统一画布交互
 
-Your GitHub token (if used) is only stored in your browser's memory and is cleared when you close the tab.
+所有图视图共享统一交互：
 
----
+- 鼠标滚轮缩放
+- 鼠标拖拽平移
+- `+ / - / Reset View` 视图控制
+- 节点选中与详情高亮
+- 模块圈层、连线关系、问题侧栏联动
 
-## Quick Start
-
-### Option 1: Use Online (Recommended)
-Just visit [CodeFlow](https://codeflow-five.vercel.app/) and paste any GitHub URL.
-
-### Option 2: Self-Host
-```bash
-# Clone the repo
-git clone https://github.com/braedonsaunders/codeflow.git
-
-# That's it! Just open index.html in your browser
-open index.html
-```
-
-No build process. No dependencies. No npm install. **It's just one HTML file.**
-
-### Option 3: Analyze Local Files
-You can now analyze code directly from your local machine without uploading to GitHub:
-
-1. Open CodeFlow in your browser
-2. Click the "📁 Local Files" button
-3. Select the folder or files you want to analyze
-4. CodeFlow will process them entirely in your browser
-
-**Perfect for:**
-- Private projects you don't want to upload
-- Offline development
-- Quick local analysis before committing
-- Working with sensitive code
-
----
-
-## Usage
-
-### Public Repositories
-```
-Just paste: facebook/react
-Or full URL: https://github.com/facebook/react
-```
-
-### Private Repositories
-1. Create a [GitHub Personal Access Token](https://github.com/settings/tokens) with `repo` scope
-2. Paste it in the Token field
-3. Analyze your private repos
-
-### Local Files
-Click the "📁 Local Files" button to analyze code from your computer:
-- **Folder Analysis:** Select a folder to analyze all supported files recursively
-- **File Selection:** Choose specific files to analyze
-- **Drag & Drop:** Drag files or folders directly onto the page
-- **Custom Excludes:** Add patterns like `uploads/**`, `**/cache/**`, or `*.png` before scanning
-
-All processing happens locally in your browser - nothing is uploaded.
-
-### Shareable Links
-After analysis, click 🔗 to copy a shareable link. Anyone can re-run the same analysis.
-
-### 📤 **Export Reports**
-Export your analysis in multiple formats for further processing:
-
-- **JSON Report** - Complete analysis data including:
-  - Repository metadata and health score
-  - All files with functions, dependencies, and churn data
-  - Complete function statistics with callers and usage metrics
-  - Security issues, patterns, and architecture issues
-  - Duplicate code detection and layer violations
-  - Suggestions and recommendations
-  - Language breakdown and folder structure
-  
-  Perfect for programmatic analysis, CI/CD integration, or custom reporting tools.
-
-- **Markdown Report** - Human-readable formatted report
-- **Plain Text Report** - Simple text format
-- **SVG Image** - Export the dependency graph visualization
-- **Raw JSON** - Simplified data export
-
-Click the 📤 Export button in the top bar after analysis to access all export options.
-
----
-
-## Supported Languages
-
-CodeFlow extracts functions and analyzes dependencies for:
-
-| Language | Extensions |
-|----------|------------|
-| JavaScript | `.js`, `.jsx` |
-| TypeScript | `.ts`, `.tsx` |
-| HTML (inline scripts) | `.html`, `.htm`, `.xhtml` |
-| Python | `.py` |
-| Java | `.java` |
-| Go | `.go` |
-| Ruby | `.rb` |
-| PHP | `.php` |
-| Vue | `.vue` |
-| Svelte | `.svelte` |
-| Rust | `.rs` |
-| C | `.c`, `.h` |
-| C++ | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx` |
-| C# | `.cs` |
-| Swift | `.swift` |
-| Kotlin | `.kt`, `.kts` |
-| Scala | `.scala`, `.sc` |
-| Groovy | `.groovy`, `.gvy` |
-| Elixir | `.ex`, `.exs` |
-| Erlang | `.erl`, `.hrl` |
-| Haskell | `.hs`, `.lhs` |
-| Lua | `.lua` |
-| R | `.r`, `.R` |
-| Julia | `.jl` |
-| Dart | `.dart` |
-| Perl | `.pl`, `.pm` |
-| Shell | `.sh`, `.bash`, `.zsh`, `.fish` |
-| PowerShell | `.ps1`, `.psm1`, `.psd1` |
-| F# | `.fs`, `.fsi`, `.fsx` |
-| OCaml | `.ml`, `.mli` |
-| Clojure | `.clj`, `.cljs`, `.cljc` |
-| Elm | `.elm` |
-| VBA | `.vba`, `.bas`, `.cls`, `.xlsm`, `.xlsb`, `.xlam` |
-
----
-
-## Visualization Modes
-
-| Mode | Description |
-|------|-------------|
-| 📁 **Folder** | Color by directory structure |
-| 🏗️ **Layer** | Color by architectural layer (UI, Services, Utils, etc.) |
-| 🔥 **Churn** | Color by commit frequency (hot spots) |
-| 💥 **Blast** | Color by impact when a file is selected |
-
----
-
-## Keyboard Shortcuts
-
-| Key | Action |
-|-----|--------|
-| `Enter` | Analyze repository |
-| `+` / `-` | Zoom in/out |
-| `Escape` | Close modal |
-
----
-
-## API Limits
-
-GitHub API has rate limits:
-- **Without token:** 60 requests/hour
-- **With Personal Access Token:** 5,000 requests/hour
-- **With GitHub App:** 5,000 requests/hour per installation
-
-### Authentication Methods
-
-#### Personal Access Token (PAT)
-1. Create a [GitHub Personal Access Token](https://github.com/settings/tokens) with `repo` scope
-2. Paste it in the Token field
-3. Analyze your private repos
-
-#### GitHub App Authentication
-For teams and organizations, GitHub App provides better security and higher rate limits:
-
-1. Create a [GitHub App](https://github.com/settings/apps) with repository permissions
-2. Install the app on your organization or personal account
-3. Generate an installation access token
-4. Paste the token in the Token field
-
-**Benefits of GitHub App:**
-- ✅ Fine-grained permissions control
-- ✅ Revocable access per installation
-- ✅ Higher rate limits (5,000 requests/hour)
-- ✅ Audit logging and security monitoring
-- ✅ No need to share personal credentials
-
-For larger repositories or team usage, we recommend using GitHub App authentication.
-
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────┐
-│                   CodeFlow                      │
-├─────────────────────────────────────────────────┤
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐       │
-│  │  Parser  │  │  GitHub  │  │    D3    │       │
-│  │  Module  │  │   API    │  │  Graph   │       │
-│  └──────────┘  └──────────┘  └──────────┘       │
-│        │              │              │          │
-│        └──────────────┼──────────────┘          │
-│                       │                         │
-│              ┌────────▼────────┐                │
-│              │   React App     │                │
-│              │  (Single File)  │                │
-│              └─────────────────┘                │
-└─────────────────────────────────────────────────┘
+### 7. 项目管理与导出
+
+- 项目库
+- 最近打开
+- 最近分析时间
+- 手动重新分析
+- JSON / Markdown / Text 导出
+- 文件预览
+
+## 界面截图
+
+### 项目库
+
+![Code Atlas Project Library](docs/assets/code-atlas-desktop-library.png)
+
+### 业务依赖图
+
+![Code Atlas Business Graph](docs/assets/2026-04-22_183417.png)
+
+### 业务链路 Flow 视图
+
+![Code Atlas Business Flow](docs/assets/2026-04-22_183523.png)
+
+### 源文件依赖图
+
+![Code Atlas Source File Graph](docs/assets/2026-04-22_183626.png)
+
+### 源文件 Cluster 视图
+
+![Code Atlas Source File Cluster](docs/assets/2026-04-22_183722.png)
+
+更多图形截图可查看 [`docs/assets`](./docs/assets)。
+
+## 技术方案与实现原理
+
+### 桌面架构
+
+Code Atlas 采用三层桌面结构：
+
+- `electron/main.mjs`
+  - 创建窗口
+  - 负责目录选择
+  - 管理 SQLite
+  - 调度分析任务
+- `preload`
+  - 暴露受控 IPC
+  - 阻止 renderer 直接访问文件系统和数据库
+- `renderer`
+  - 使用 React 承载项目库、工作台、图表、详情面板和导出 UI
+
+```mermaid
+flowchart LR
+  User["用户"] --> Renderer["Renderer<br/>React + D3"]
+  Renderer --> Preload["Preload IPC Bridge"]
+  Preload --> Main["Electron Main"]
+  Main --> DB["SQLite<br/>projects / modules / snapshots"]
+  Main --> Worker["Analyzer Worker"]
+  Worker --> Detect["项目识别"]
+  Worker --> Vue["Vue 分析器"]
+  Worker --> Spring["SpringBoot 分析器"]
+  Worker --> Match["链路匹配 / 问题生成"]
+  Match --> Snapshot["图数据 + 问题 + 链路快照"]
+  Snapshot --> DB
 ```
 
-**Zero dependencies to install.** Everything runs from CDNs:
-- React 18
-- D3.js 7
-- Babel (for JSX)
+### 分析流水线
 
----
+一次完整分析包含以下阶段：
 
-## Contributing
+1. 扫描本地根目录并识别项目类型与模块边界
+2. 对 SpringBoot 模块建立接口、服务、仓储、实体索引
+3. 对 Vue 模块建立路由、页面、组件、store、API client 索引
+4. 归一化前后端 URL 与 HTTP method，尝试生成完整业务链路
+5. 构造业务图、源文件图、问题清单、未匹配端点清单
+6. 将结果作为最新快照写入 SQLite
 
-We love contributions! Here's how:
+### 图数据模型
 
-1. Fork the repo
-2. Make your changes to `index.html`
-3. Test locally (just open in browser)
-4. Submit a PR
+桌面端不是简单把所有文件当成孤立节点，而是把分析结果拆成两条主线：
 
-If you're editing the markdown / wiki-link parser, Node.js unit tests live under `tests/` and run with no dependencies:
+- 语义业务图
+  - 节点类型包含 route、component、api、controller、service、repository、entity、module
+  - 连线表示 render、call、maps-to、depends-on、resolves-to 等语义关系
+- 源文件依赖图
+  - 节点类型包含 module、directory、file
+  - 连线表示 contains、imports、depends-on
+
+同一份分析快照会同时喂给多种可视化布局，因此 `Graph / Flow / Tree / Cluster / Treemap / Matrix / Bundle` 会呈现不同的图效果，而不是重复显示同一张图。
+
+### 本地持久化
+
+SQLite 默认放在 Electron `userData` 目录下，Windows 一般为：
+
+- `%APPDATA%/Code Atlas/code-atlas.sqlite`
+
+当前数据模型包含：
+
+- `projects`
+- `project_modules`
+- `analysis_snapshots`
+
+v1 仅保留每个项目的最新成功快照，以换取更稳定的读取体验和更快的项目库打开速度。
+
+## 当前范围
+
+- Windows 优先，不承诺首版跨平台验证
+- 只做本地静态分析，不执行 `mvn`、`gradle`、`npm install`
+- 默认手动刷新，不做自动文件监听
+- 默认保留最新分析快照，不做历史版本对比
+
+## 快速开始
+
+### 开发运行
 
 ```bash
-node --test tests/
+npm install
+npm run dev:electron
 ```
 
-`tests/verify-brain-vault.mjs` is an optional end-to-end script that runs the extractor pipeline against a local markdown vault (set `BRAIN_VAULT=/path/to/vault` or edit the default).
+### 构建前端资源
 
-### Ideas for Contributions
-- [ ] Add support for more languages
-- [ ] Improve function extraction regex
-- [ ] Add more design pattern detection
-- [ ] Export to different formats (PNG, PDF)
-- [ ] Add code complexity metrics
+```bash
+npm run build
+```
 
----
+### 打包 Windows 安装包
 
-## FAQ
+```bash
+npm run pack
+```
 
-**Q: How does it work without a backend?**
-> CodeFlow runs entirely in your browser. It calls the GitHub API directly from your browser and processes everything client-side.
+输出示例：
 
-**Q: Is my code safe?**
-> Yes. Your code is fetched directly from GitHub to your browser. Nothing is sent to any server we control. Check the source — it's one file!
+- `dist/Code Atlas Setup 0.1.0.exe`
+- `dist/win-unpacked/Code Atlas.exe`
 
-**Q: Can I use it offline?**
-> Yes! With the new Local Files feature, you can analyze code from your computer without any internet connection. Just click the "📁 Local Files" button and select your files. All processing happens entirely in your browser.
+## 使用方式
 
-**Q: Why is analysis slow?**
-> We make individual API calls for each file to get content. With a token, you get higher rate limits and faster analysis.
+1. 打开桌面应用
+2. 点击 `Import Project`
+3. 选择一个本地项目根目录
+4. 系统自动识别 `SpringBoot` / `Vue` 模块
+5. 点击 `Run Analysis`
+6. 在工作台中切换 `Business` 与 `Source Files` 多种图视图
+7. 在右侧面板查看链路、问题、安全项和建议
+8. 根据需要导出 JSON / Markdown / Text 报告
 
-**Q: How accurate is the dependency analysis?**
-> It's based on function name matching, so it may miss some dynamic imports or renamed imports. It's designed for a quick overview, not 100% accuracy.
+## 适用场景
 
----
+- 接手一个新的 `SpringBoot + Vue` 代码库，想快速看懂前后端关系
+- 不方便把源码上传到远端平台，但仍希望做可视化架构分析
+- 需要一个桌面项目库，保留最近分析结果并快速重开
+- 希望把文件依赖图和业务链路图结合起来排查复杂问题
 
-## Star History
+## 致谢
 
-If you find CodeFlow useful, please ⭐ the repo!
-
----
-
-## License
-
-MIT License — use it however you want.
-
----
-
-<div align="center">
-
-**Built with ⚡ by developers, for developers**
-
-*Stop guessing. Start seeing.*
-
-</div>
+- 产品灵感与参考项目: [CodeFlow](https://github.com/braedonsaunders/codeflow)
+- 当前仓库为本地优先桌面端实现，非上游官方桌面版本
